@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Card, Icon } from "@/components/ui";
+import { Button, Card, Icon, Spinner } from "@/components/ui";
 import type { FocusArea, Review } from "@/server/interfaces";
 
 function formatMonth(dateStr: string) {
@@ -145,8 +145,10 @@ export function GrowthPlan({
           variant="ghost"
           onClick={retryPlan}
           disabled={retrying}
+          className="inline-flex items-center gap-2"
         >
-          {retrying ? "Generating..." : "Refresh Plan"}
+          {retrying && <Spinner size="xs" />}
+          <span>{retrying ? "Generating..." : "Refresh Plan"}</span>
         </Button>
       </div>
 
@@ -166,6 +168,7 @@ export function GrowthPlan({
         <div className="mt-5 space-y-4">
           {focusAreas.map((area) => {
             const done = area.status === "done";
+            const isBusy = busyId === area.id;
             return (
               <div
                 key={area.id}
@@ -193,19 +196,18 @@ export function GrowthPlan({
                   {allowToggle && (
                     <button
                       type="button"
-                      disabled={busyId === area.id}
+                      disabled={isBusy}
                       onClick={() => toggleStatus(area)}
-                      className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-colors disabled:opacity-70 ${
                         done
                           ? "bg-[#4ECCA3] text-[#232931]"
                           : "bg-[#393E46] text-[#EEEEEE] hover:bg-[#4ECCA3]/20"
                       }`}
                     >
-                      {busyId === area.id
-                        ? "Saving..."
-                        : done
-                          ? "Done"
-                          : "Mark done"}
+                      {isBusy && <Spinner size="xs" />}
+                      <span>
+                        {isBusy ? "Saving..." : done ? "Done" : "Mark done"}
+                      </span>
                     </button>
                   )}
                 </div>

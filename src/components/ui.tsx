@@ -6,6 +6,47 @@ import type { Score } from "@/server/interfaces";
 
 export const cx = (...parts: (string | false | undefined)[]) => parts.filter(Boolean).join(" ");
 
+export function Spinner({
+  size = "sm",
+  className = "",
+}: {
+  size?: "xs" | "sm" | "md" | "lg";
+  className?: string;
+}) {
+  const sizes = {
+    xs: "h-3.5 w-3.5 border-2",
+    sm: "h-4 w-4 border-2",
+    md: "h-6 w-6 border-2",
+    lg: "h-9 w-9 border-[3px]",
+  };
+
+  return (
+    <span
+      role="status"
+      aria-label="Loading"
+      className={`inline-block shrink-0 animate-spin rounded-full border-current border-t-transparent ${sizes[size]} ${className}`}
+    />
+  );
+}
+
+export function Skeleton({ className = "" }: { className?: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`animate-pulse rounded-md bg-white/10 ${className}`}
+    />
+  );
+}
+
+export function PageLoader({ label = "Loading..." }: { label?: string }) {
+  return (
+    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 text-[#EEEEEE]/70">
+      <Spinner size="lg" className="text-[#4ECCA3]" />
+      <p className="text-sm font-medium">{label}</p>
+    </div>
+  );
+}
+
 export function Icon({ name, filled, className }: { name: string; filled?: boolean; className?: string }) {
   return (
     <span

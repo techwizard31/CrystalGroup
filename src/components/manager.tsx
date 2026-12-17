@@ -9,6 +9,7 @@ import {
   Icon,
   Input,
   ScorePicker,
+  Spinner,
   Textarea,
 } from "@/components/ui";
 import type { Review, Score } from "@/server/interfaces";
@@ -44,7 +45,7 @@ export function LogoutButton() {
       disabled={loading}
       className="inline-flex items-center gap-2"
     >
-      <Icon name="logout" />
+      {loading ? <Spinner size="xs" /> : <Icon name="logout" />}
       <span>{loading ? "Signing out..." : "Sign out"}</span>
     </Button>
   );
@@ -173,6 +174,7 @@ export function ReviewForm({
   const [teamwork, setTeamwork] = useState<Score>(3);
   const [comment, setComment] = useState("");
   const [loading, setLoading] = useState(false);
+  const [retrying, setRetrying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [planStatus, setPlanStatus] = useState<
     "ready" | "insufficient" | "failed" | null
@@ -216,7 +218,7 @@ export function ReviewForm({
 
   async function handleRetryGrowth() {
     setError(null);
-    setLoading(true);
+    setRetrying(true);
     try {
       const res = await fetch("/api/growth", {
         method: "POST",
@@ -231,7 +233,7 @@ export function ReviewForm({
       setPlanStatus(data?.plan?.status ?? "ready");
       router.refresh();
     } finally {
-      setLoading(false);
+      setRetrying(false);
     }
   }
 
@@ -307,15 +309,22 @@ export function ReviewForm({
               type="button"
               variant="ghost"
               onClick={handleRetryGrowth}
-              disabled={loading}
+              disabled={retrying}
+              className="inline-flex items-center gap-2"
             >
-              Retry AI Plan
+              {retrying && <Spinner size="xs" />}
+              <span>{retrying ? "Retrying..." : "Retry AI Plan"}</span>
             </Button>
           </div>
         )}
 
-        <Button type="submit" disabled={loading}>
-          {loading ? "Saving review..." : "Submit Review"}
+        <Button
+          type="submit"
+          disabled={loading}
+          className="inline-flex items-center gap-2"
+        >
+          {loading && <Spinner size="xs" />}
+          <span>{loading ? "Saving & analyzing..." : "Submit Review"}</span>
         </Button>
       </form>
     </Card>
