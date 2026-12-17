@@ -1,36 +1,47 @@
-import "server-only";
 import { NextResponse } from "next/server";
-import { ZodError } from "zod";
 
 export class HttpError extends Error {
   constructor(
-    readonly status: number,
+    public readonly status: number,
     message: string,
   ) {
     super(message);
+    this.name = "HttpError";
   }
 }
 
 export async function readJson(request: Request): Promise<unknown> {
   try {
     return await request.json();
-  } catch {
+  } catch (error) {
+    console.warn("[API 400] Invalid JSON body", error);
     throw new HttpError(400, "Invalid JSON body");
   }
 }
 
 // Runs a route action and converts any failure into a clean JSON error response.
-export async function handle(action: () => Promise<unknown>, status = 200): Promise<NextResponse> {
+export async function handle(
+  fn: () => Promise<Response | unknown>,
+): Promise<Response> {
   try {
-    return NextResponse.json(await action(), { status });
+    const result = await fn();
+    if (result instanceof Response) {
+      return result;
+    }
+    return NextResponse.json(result ?? { ok: true });
   } catch (error) {
     if (error instanceof HttpError) {
-      return NextResponse.json({ error: error.message }, { status: error.status });
+      console.warn(`[API ${error.status}] ${error.message}`);
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.status },
+      );
     }
-    if (error instanceof ZodError) {
-      return NextResponse.json({ error: error.issues[0]?.message ?? "Invalid input" }, { status: 400 });
-    }
-    console.error(error);
-    return NextResponse.json({ error: "Something went wrong" }, { status: 500 });
+
+    console.error("[API 500] Unhandled error:", error);
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 },
+    );
   }
 }

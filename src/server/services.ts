@@ -40,12 +40,19 @@ export class AuthService {
   constructor(
     private readonly users: UserRepository,
     private readonly demoPassword: string,
-  ) {}
+  ) { }
 
   async login(username: string, password: string): Promise<User> {
     const user = await this.users.findByUsername(username);
     const passwordMatches = timingSafeEqual(digest(password), digest(this.demoPassword));
-    if (!user || !passwordMatches) throw new HttpError(401, "Invalid username or password");
+    if (!user) {
+      console.warn(`[Auth] Login failed: user "${username}" not found`);
+      throw new HttpError(401, "Invalid username or password");
+    }
+    if (!passwordMatches) {
+      console.warn(`[Auth] Login failed: wrong password for "${username}"`);
+      throw new HttpError(401, "Invalid username or password");
+    }
     return user;
   }
 }
@@ -56,7 +63,7 @@ export class GrowthCoachService {
     private readonly reviews: ReviewRepository,
     private readonly focusAreas: FocusAreaRepository,
     private readonly provider: GrowthProvider,
-  ) {}
+  ) { }
 
   // Never throws: a failed AI call must not break review submission.
   async generateFor(employeeId: string): Promise<GrowthOutcome> {
@@ -101,7 +108,7 @@ export class ReviewService {
     private readonly users: UserRepository,
     private readonly reviews: ReviewRepository,
     private readonly planner: Pick<GrowthCoachService, "generateFor">,
-  ) {}
+  ) { }
 
   async submit(managerId: string, input: ReviewInput): Promise<{ review: Review; plan: GrowthOutcome }> {
     await requireTeamMember(this.users, managerId, input.employeeId);

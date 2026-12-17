@@ -19,13 +19,13 @@ create table reviews (
   unique (employee_id, review_month)
 );
 
-create table focus_areas (
-  id         uuid primary key default gen_random_uuid(),
-  review_id  uuid not null references reviews(id) on delete cascade,
-  title      text not null,
-  action     text not null,
-  evidence   text not null,
-  status     text not null default 'pending' check (status in ('pending','done')),
+create table if not exists focus_areas (
+  id uuid primary key default gen_random_uuid(),
+  review_id uuid not null references reviews(id) on delete cascade,
+  title text not null,
+  action text not null,
+  evidence text not null,
+  status text not null default 'pending' check (status in ('pending', 'done')),
   created_at timestamptz not null default now()
 );
 
