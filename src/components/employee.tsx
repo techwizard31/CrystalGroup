@@ -96,7 +96,7 @@ export function GrowthPlan({
       const res = await fetch("/api/growth", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ focusAreaId: area.id, status: nextStatus }),
+        body: JSON.stringify({ id: area.id, status: nextStatus }),
       });
       if (!res.ok) {
         const data = await res.json();

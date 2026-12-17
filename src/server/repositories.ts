@@ -24,7 +24,15 @@ interface Result<T> {
 }
 
 function unwrap<T>({ data, error }: Result<T>): T {
-  if (error) throw new Error(error.message);
+  if (error) {
+    console.error("[Supabase] Query failed:", {
+      message: error.message,
+      code: (error as { code?: string }).code,
+      details: (error as { details?: string }).details,
+      hint: (error as { hint?: string }).hint,
+    });
+    throw new Error(error.message);
+  }
   return data;
 }
 
@@ -58,13 +66,14 @@ export class SupabaseReviewRepository implements ReviewRepository {
       comment: review.comment,
     };
     const created = unwrap(
-      await database.from("reviews").insert(row).select(REVIEW_COLUMNS).single()
+      await database.from("reviews").insert(row).select(REVIEW_COLUMNS).single(),
     );
     if (!created) {
       throw new Error("Failed to create review: no row returned.");
     }
     return created;
   }
+
   async findByEmployee(employeeId: string): Promise<Review[]> {
     return unwrapList(
       await database
@@ -85,22 +94,29 @@ export class SupabaseReviewRepository implements ReviewRepository {
 export class SupabaseFocusAreaRepository implements FocusAreaRepository {
   async replaceForReview(reviewId: string, drafts: FocusAreaDraft[]): Promise<FocusArea[]> {
     const removed = await database.from("focus_areas").delete().eq("review_id", reviewId);
-    if (removed.error) throw new Error(removed.error.message);
+    if (removed.error) {
+      console.error("[focus_areas.replaceForReview] DELETE failed:", {
+        reviewId,
+        error: removed.error,
+      });
+      throw new Error(removed.error.message);
+    }
+
     if (drafts.length === 0) return [];
 
-    // Rows inserted together share one `now()`, so stagger created_at to keep the AI's priority order.
-    const start = Date.now();
-    const rows = drafts.map((draft, index) => ({
+    const rows = drafts.map((draft) => ({
       review_id: reviewId,
       ...draft,
-      created_at: new Date(start + index).toISOString(),
     }));
-    return unwrapList(await database.from("focus_areas").insert(rows).select(FOCUS_COLUMNS).order("created_at"));
+
+    return unwrapList(
+      await database.from("focus_areas").insert(rows).select(FOCUS_COLUMNS),
+    );
   }
 
   async findByReview(reviewId: string): Promise<FocusArea[]> {
     return unwrapList(
-      await database.from("focus_areas").select(FOCUS_COLUMNS).eq("review_id", reviewId).order("created_at"),
+      await database.from("focus_areas").select(FOCUS_COLUMNS).eq("review_id", reviewId).order("id"),
     );
   }
 
@@ -110,6 +126,13 @@ export class SupabaseFocusAreaRepository implements FocusAreaRepository {
 
   async updateStatus(id: string, status: FocusStatus): Promise<void> {
     const { error } = await database.from("focus_areas").update({ status }).eq("id", id);
-    if (error) throw new Error(error.message);
+    if (error) {
+      console.error("[focus_areas.updateStatus] UPDATE failed:", {
+        id,
+        status,
+        error,
+      });
+      throw new Error(error.message);
+    }
   }
 }
