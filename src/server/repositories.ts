@@ -57,9 +57,14 @@ export class SupabaseReviewRepository implements ReviewRepository {
       teamwork: review.teamwork,
       comment: review.comment,
     };
-    return unwrap(await database.from("reviews").insert(row).select(REVIEW_COLUMNS).single());
+    const created = unwrap(
+      await database.from("reviews").insert(row).select(REVIEW_COLUMNS).single()
+    );
+    if (!created) {
+      throw new Error("Failed to create review: no row returned.");
+    }
+    return created;
   }
-
   async findByEmployee(employeeId: string): Promise<Review[]> {
     return unwrapList(
       await database
